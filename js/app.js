@@ -69,6 +69,7 @@ class UrduTypingApp {
             finalTime: document.getElementById('final-time'),
             starsContainer: document.getElementById('stars-container'),
             nextLessonBtn: document.getElementById('next-lesson-btn'),
+            toolbarNextLessonBtn: document.getElementById('toolbar-next-lesson-btn'),
             retryLessonBtn: document.getElementById('retry-lesson-btn'),
             backHomeBtn: document.getElementById('back-home-btn'),
 
@@ -296,6 +297,7 @@ class UrduTypingApp {
 
         this.dom.lessonTitle.textContent = `ٹائپنگ ٹیسٹ: ${passage.title}`;
         this.dom.statTimerBox.classList.remove('hidden');
+        if (this.dom.toolbarNextLessonBtn) this.dom.toolbarNextLessonBtn.classList.add('hidden');
         this.updateTimerDisplay();
 
         this.resetSessionState();
@@ -336,6 +338,9 @@ class UrduTypingApp {
 
         this.dom.lessonTitle.textContent = this.currentLesson.title;
         this.dom.statTimerBox.classList.add('hidden');
+        if (this.dom.toolbarNextLessonBtn) {
+            this.dom.toolbarNextLessonBtn.classList.toggle('hidden', this.currentLessonIndex + 1 >= LESSONS.length);
+        }
 
         this.resetSessionState();
     }
@@ -620,9 +625,19 @@ class UrduTypingApp {
             }
         });
 
-        this.dom.backHomeBtn.addEventListener('click', () => {
+        this.dom.backHomeBtn.addEventListener('click', (e) => {
+            e.currentTarget.blur();
             this.returnHome();
         });
+
+        if (this.dom.toolbarNextLessonBtn) {
+            this.dom.toolbarNextLessonBtn.addEventListener('click', (e) => {
+                e.currentTarget.blur();
+                if (this.currentLessonIndex + 1 < LESSONS.length) {
+                    this.selectLesson(this.currentLessonIndex + 1);
+                }
+            });
+        }
 
         // Physical Keyboard listener
         window.addEventListener('keydown', (e) => {

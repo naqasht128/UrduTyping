@@ -10,16 +10,24 @@
 }
 
 :root {
-    --urdu-font: 'Noto Nastaliq Urdu', 'Gulzar', 'Jameel Noori Nastaleeq', serif;
+    --urdu-font: 'Noto Nastaliq Urdu', 'Gulzar', 'Jameel Noori Nastaleeq', system-ui, -apple-system, sans-serif;
 }
 
 html {
     font-size: 75%;
 }
 
-body {
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+body,
+button,
+input,
+select,
+textarea {
+    font-family: var(--urdu-font);
     user-select: none;
+}
+
+.font-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 .urdu-text {
@@ -115,8 +123,8 @@ body {
     box-shadow: 0 0 0 1px #eab308;
 }
 
-.space-char.char-current {
-    padding: 0 4px;
+.space-char {
+    padding: 0 0.3em;
 }
 
 .char-correct {

@@ -19,6 +19,7 @@ class UrduTypingApp {
         this.testDurationSeconds = 60;
         this.testRemainingSeconds = 60;
         this.selectedTestPassageIndex = 0;
+        this.selectedStageFilter = 'all';
 
         this.initDOM();
         this.renderLessonCards();
@@ -32,6 +33,7 @@ class UrduTypingApp {
             homeView: document.getElementById('home-view'),
             playerView: document.getElementById('player-view'),
             lessonsGrid: document.getElementById('lessons-grid'),
+            lessonStageFilters: document.getElementById('lesson-stage-filters'),
 
             // Video step modal (kept for future videos)
             videoModal: document.getElementById('video-modal'),
@@ -81,6 +83,9 @@ class UrduTypingApp {
     renderLessonCards() {
         this.dom.lessonsGrid.innerHTML = '';
         LESSONS.forEach((lesson, index) => {
+            if (this.selectedStageFilter !== 'all' && lesson.stage !== this.selectedStageFilter) {
+                return;
+            }
             const card = document.createElement('div');
             const isFinal = index === LESSONS.length - 1;
             card.className = `bg-white/85 backdrop-blur rounded-2xl p-6 shadow-sm border ${isFinal ? 'border-indigo-300 ring-1 ring-indigo-200' : 'border-slate-200/80'} hover:shadow-xl hover:border-blue-300 transition-all cursor-pointer flex flex-col justify-between group`;
@@ -99,10 +104,10 @@ class UrduTypingApp {
                             ★ ★ ★ ★ ★
                         </div>
                     </div>
-                    <h3 class="text-2xl font-bold text-slate-800 urdu-nastaliq mb-2 leading-relaxed group-hover:text-blue-600 transition-colors">
+                    <h3 class="text-2xl font-bold text-slate-800 urdu-nastaliq mb-2 leading-[2] group-hover:text-blue-600 transition-colors">
                         ${lesson.title}
                     </h3>
-                    <p class="text-sm text-slate-500 mb-4 font-medium">
+                    <p class="text-sm text-slate-500 mb-4 font-medium leading-[1.9]">
                         ${lesson.subtitle}
                     </p>
                     <div class="flex flex-wrap gap-2 mb-4">
@@ -582,6 +587,20 @@ class UrduTypingApp {
     }
 
     bindEvents() {
+        // Stage filter buttons
+        if (this.dom.lessonStageFilters) {
+            this.dom.lessonStageFilters.querySelectorAll('.stage-filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    this.selectedStageFilter = btn.getAttribute('data-stage');
+                    this.dom.lessonStageFilters.querySelectorAll('.stage-filter-btn').forEach(b => {
+                        b.className = 'stage-filter-btn whitespace-nowrap shrink-0 px-4 sm:px-5 py-2 rounded-xl text-sm sm:text-base font-bold bg-white text-slate-700 border border-slate-200 hover:border-blue-400 hover:text-blue-600 leading-[1.8] transition-all';
+                    });
+                    btn.className = 'stage-filter-btn whitespace-nowrap shrink-0 px-4 sm:px-5 py-2 rounded-xl text-sm sm:text-base font-bold bg-blue-600 text-white shadow-md shadow-blue-500/20 leading-[1.8] transition-all';
+                    this.renderLessonCards();
+                });
+            });
+        }
+
         // Skip video button
         if (this.dom.skipVideoBtn) {
             this.dom.skipVideoBtn.addEventListener('click', () => this.skipVideo());

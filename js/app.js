@@ -135,6 +135,8 @@ class UrduTypingApp {
             starsContainer: document.getElementById('stars-container'),
             nextLessonBtn: document.getElementById('next-lesson-btn'),
             toolbarNextLessonBtn: document.getElementById('toolbar-next-lesson-btn'),
+            stopSessionBtn: document.getElementById('stop-session-btn'),
+            stopSessionLabel: document.getElementById('stop-session-label'),
             retryLessonBtn: document.getElementById('retry-lesson-btn'),
             backHomeBtn: document.getElementById('back-home-btn'),
 
@@ -382,6 +384,7 @@ class UrduTypingApp {
         this.dom.lessonTitle.textContent = `ٹائپنگ ٹیسٹ: ${passage.title}`;
         this.dom.statTimerBox.classList.remove('hidden');
         if (this.dom.statTimerLabel) this.dom.statTimerLabel.textContent = 'باقی وقت';
+        if (this.dom.stopSessionLabel) this.dom.stopSessionLabel.textContent = 'ٹیسٹ روکیں';
         if (this.dom.toolbarNextLessonBtn) this.dom.toolbarNextLessonBtn.classList.add('hidden');
         this.updateTimerDisplay();
 
@@ -426,6 +429,7 @@ class UrduTypingApp {
         this.dom.statTimerBox.classList.remove('hidden');
         if (this.dom.statTimerLabel) this.dom.statTimerLabel.textContent = 'وقت';
         if (this.dom.statTimer) this.dom.statTimer.textContent = '00:00';
+        if (this.dom.stopSessionLabel) this.dom.stopSessionLabel.textContent = 'روکیں';
         if (this.dom.toolbarNextLessonBtn) {
             this.dom.toolbarNextLessonBtn.classList.toggle('hidden', this.currentLessonIndex + 1 >= LESSONS.length);
         }
@@ -631,12 +635,19 @@ class UrduTypingApp {
         }
     }
 
-    finishLesson() {
+    stopSession() {
+        if (this.isCompleted) return;
+        this.finishLesson(true);
+    }
+
+    finishLesson(stoppedEarly = false) {
         this.isCompleted = true;
         this.isTypingActive = false;
         this.clearTimers();
 
-        window.soundFx.playSuccess();
+        if (!stoppedEarly) {
+            window.soundFx.playSuccess();
+        }
 
         const elapsedSeconds = this.isTestMode && this.testRemainingSeconds <= 0
             ? this.testDurationSeconds
@@ -647,19 +658,22 @@ class UrduTypingApp {
             : 100;
         const wordsTyped = (this.currentIndex) / 5;
         const wpm = (elapsedSeconds > 0) ? Math.round((wordsTyped / (elapsedSeconds / 60))) : 0;
+        const progress = this.targetText.length > 0 ? Math.round((this.currentIndex / this.targetText.length) * 100) : 0;
 
         this.dom.finalWpm.textContent = `${wpm}`;
         this.dom.finalAccuracy.textContent = `${accuracy}%`;
         this.dom.finalTime.textContent = `${elapsedSeconds} سیکنڈ`;
 
         if (this.isTestMode) {
-            this.dom.scoreModalTitle.textContent = 'ٹائپنگ ٹیسٹ مکمل ہوا!';
+            this.dom.scoreModalTitle.textContent = stoppedEarly ? 'ٹائپنگ ٹیسٹ روک دیا گیا' : 'ٹائپنگ ٹیسٹ مکمل ہوا!';
             this.dom.scoreModalSubtitle.textContent = `آپ نے ${this.currentIndex} حروف درست ٹائپ کیے`;
             this.dom.nextLessonBtn.textContent = 'نیا ٹیسٹ منتخب کریں ⏱️';
             this.dom.retryLessonBtn.textContent = 'دوبارہ ٹیسٹ دیں 🔄';
         } else {
-            this.dom.scoreModalTitle.textContent = 'شاباش! سبق مکمل ہوا';
-            this.dom.scoreModalSubtitle.textContent = 'آپ کی کارکردگی کا خلاصہ';
+            this.dom.scoreModalTitle.textContent = stoppedEarly ? 'مشق روک دی گئی' : 'شاباش! سبق مکمل ہوا';
+            this.dom.scoreModalSubtitle.textContent = stoppedEarly
+                ? `آپ نے ${progress}% مشق مکمل کی (${this.currentIndex} حروف)`
+                : 'آپ کی کارکردگی کا خلاصہ';
             this.dom.nextLessonBtn.textContent = (this.currentLessonIndex + 1 < LESSONS.length)
                 ? 'اگلا سبق کھیلیں 🚀'
                 : 'اب ٹائپنگ ٹیسٹ دیں ⏱️';
@@ -667,10 +681,13 @@ class UrduTypingApp {
         }
 
         // Calculate stars
-        let starCount = 3;
-        if (accuracy >= 98 && wpm >= 25) starCount = 5;
-        else if (accuracy >= 94 && wpm >= 18) starCount = 4;
-        else if (accuracy < 85) starCount = 2;
+        let starCount = 0;
+        if (this.currentIndex > 0) {
+            starCount = 3;
+            if (accuracy >= 98 && wpm >= 25) starCount = 5;
+            else if (accuracy >= 94 && wpm >= 18) starCount = 4;
+            else if (accuracy < 85) starCount = 2;
+        }
 
         this.dom.starsContainer.innerHTML = Array.from({ length: 5 }, (_, i) => `
             <span class="text-3xl ${i < starCount ? 'text-amber-400 drop-shadow' : 'text-slate-300'}">★</span>
@@ -678,17 +695,27 @@ class UrduTypingApp {
 
         // Persist user progress
         if (this.isTestMode) {
-            const passage = TYPING_TEST_PASSAGES[this.selectedTestPassageIndex] || TYPING_TEST_PASSAGES[0];
-            UserStorage.recordTestAttempt({
-                passageId: passage.id,
-                passageTitle: passage.title,
-                durationSeconds: this.testDurationSeconds,
-                wpm,
-                accuracy,
-                stars: starCount,
-                charsTyped: this.currentIndex,
-                elapsedSeconds
-            });
+            if (this.currentIndex > 0) {
+                const passage = TYPING_TEST_PASSAGES[this.selectedTestPassageIndex] || TYPING_TEST_PASSAGES[0];
+                UserStorage.recordTestAttempt({
+                    passageId: passage.id,
+                    passageTitle: passage.title,
+                    durationSeconds: this.testDurationSeconds,
+                    wpm,
+                    accuracy,
+                    stars: starCount,
+                    charsTyped: this.currentIndex,
+                    elapsedSeconds
+                });
+            }
+        } else if (stoppedEarly) {
+            if (this.currentIndex > 0) {
+                UserStorage.recordPartialPractice({
+                    lessonId: this.currentLesson.id,
+                    elapsedSeconds,
+                    charsTyped: this.currentIndex
+                });
+            }
         } else {
             UserStorage.recordLessonAttempt({
                 lessonId: this.currentLesson.id,
@@ -766,6 +793,13 @@ class UrduTypingApp {
             e.currentTarget.blur();
             this.returnHome();
         });
+
+        if (this.dom.stopSessionBtn) {
+            this.dom.stopSessionBtn.addEventListener('click', (e) => {
+                e.currentTarget.blur();
+                this.stopSession();
+            });
+        }
 
         if (this.dom.toolbarNextLessonBtn) {
             this.dom.toolbarNextLessonBtn.addEventListener('click', (e) => {

@@ -236,6 +236,15 @@ class UserStorageManager {
         this.saveState();
     }
 
+    recordPartialPractice({ lessonId, elapsedSeconds, charsTyped }) {
+        const user = this.getCurrentUser();
+        const p = user.progress;
+        p.lastLessonId = lessonId;
+        p.totalTypingSeconds += Math.max(0, elapsedSeconds || 0);
+        p.totalCharsTyped += Math.max(0, charsTyped || 0);
+        this.saveState();
+    }
+
     recordLessonAttempt({ lessonId, wpm, accuracy, stars, elapsedSeconds, charsTyped }) {
         const user = this.getCurrentUser();
         const p = user.progress;

@@ -715,5 +715,77 @@ const TYPING_TEST_PASSAGES = [
     }
 ];
 
+function expandLessonText(lesson, minChars = 750) {
+    const text = lesson.text;
+    if (!text || text.length >= minChars) return text;
+
+    const isSentenceLesson = text.includes('۔') || text.includes('؟');
+    const keepGrammatical = isSentenceLesson || [5, 18, 20, 21, 24].includes(lesson.id);
+    let chunks;
+
+    if (isSentenceLesson) {
+        chunks = text
+            .split(/(?<=[۔؟!])\s+/)
+            .map(s => s.trim())
+            .filter(Boolean);
+    } else if (keepGrammatical) {
+        chunks = [text];
+    } else {
+        chunks = text.split(/\s+/).filter(Boolean);
+    }
+
+    if (chunks.length <= 1) {
+        const parts = [text];
+        while (parts.join(' ').length < minChars) {
+            parts.push(text);
+        }
+        return parts.join(' ');
+    }
+
+    const variants = [];
+    // Variant 0: original order
+    variants.push(chunks.join(' '));
+
+    if (isSentenceLesson) {
+        // Rotate sentences for natural multi-paragraph flow
+        for (let shift = 1; shift < chunks.length; shift++) {
+            const rotated = [...chunks.slice(shift), ...chunks.slice(0, shift)];
+            variants.push(rotated.join(' '));
+        }
+        variants.push([...chunks].reverse().join(' '));
+    } else {
+        // Swap adjacent pairs for varied finger transitions
+        const swapped = [];
+        for (let i = 0; i < chunks.length; i += 2) {
+            if (i + 1 < chunks.length) {
+                swapped.push(chunks[i + 1], chunks[i]);
+            } else {
+                swapped.push(chunks[i]);
+            }
+        }
+        variants.push(swapped.join(' '));
+        // Reverse order
+        variants.push([...chunks].reverse().join(' '));
+        // Odd then even indices
+        const oddEven = [
+            ...chunks.filter((_, idx) => idx % 2 === 1),
+            ...chunks.filter((_, idx) => idx % 2 === 0)
+        ];
+        variants.push(oddEven.join(' '));
+    }
+
+    const combined = [variants[0]];
+    let vIdx = 1;
+    while (combined.join(' ').length < minChars) {
+        combined.push(variants[vIdx % variants.length]);
+        vIdx++;
+    }
+    return combined.join(' ');
+}
+
+LESSONS.forEach((lesson) => {
+    lesson.text = expandLessonText(lesson, 750);
+});
+
 window.LESSONS = LESSONS;
 window.TYPING_TEST_PASSAGES = TYPING_TEST_PASSAGES;

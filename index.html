@@ -179,9 +179,9 @@
 
                 <!-- Stats Bar -->
                 <div class="flex items-center gap-3 sm:gap-4 text-center flex-wrap">
-                    <div id="stat-timer-box" class="hidden bg-amber-50 px-3.5 py-1.5 rounded-xl border border-amber-200 min-w-[90px]">
-                        <span class="text-xs text-amber-700 font-bold block">باقی وقت</span>
-                        <span id="stat-timer" class="text-xl font-black text-amber-700 font-mono">01:00</span>
+                    <div id="stat-timer-box" class="bg-amber-50 px-3.5 py-1.5 rounded-xl border border-amber-200 min-w-[90px]">
+                        <span id="stat-timer-label" class="text-xs text-amber-700 font-bold block">وقت</span>
+                        <span id="stat-timer" class="text-xl font-black text-amber-700 font-mono">00:00</span>
                     </div>
                     <div class="bg-blue-50 px-3.5 py-1.5 rounded-xl border border-blue-100">
                         <span class="text-xs text-blue-600 font-bold block">رفتار (WPM)</span>
@@ -212,8 +212,8 @@
             </div>
 
             <!-- Main Typing Display Area -->
-            <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-md border border-slate-200/80 min-h-[120px] max-h-[170px] overflow-y-auto flex items-start justify-center relative">
-                <div id="text-display" class="urdu-nastaliq text-slate-800 text-center tracking-normal leading-[2.4] select-none break-words max-w-6xl my-auto">
+            <div class="bg-white rounded-3xl px-4 sm:px-6 py-2 shadow-md border border-slate-200/80 min-h-[130px] max-h-[175px] overflow-y-auto block relative">
+                <div id="text-display" class="urdu-nastaliq text-slate-800 text-center tracking-normal leading-[2.4] select-none break-words max-w-6xl mx-auto py-2">
                     <!-- Words and characters inserted here -->
                 </div>
             </div>
@@ -274,47 +274,59 @@
 
             <!-- Dashboard KPI Cards -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-2">
-                    <span class="text-xs font-bold text-blue-600 block">مکمل شدہ اسباق</span>
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-blue-100 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-bold text-blue-700">مکمل شدہ اسباق</span>
+                        <span class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-sm">📘</span>
+                    </div>
                     <div class="flex items-baseline justify-between">
-                        <span id="dash-kpi-completed" dir="ltr" class="text-3xl font-black text-slate-900 font-mono inline-block">0 / 85</span>
-                        <span id="dash-kpi-percent" class="text-sm font-bold text-blue-600 font-mono">0%</span>
+                        <span id="dash-kpi-completed" dir="ltr" class="text-4xl font-black text-slate-900 font-mono inline-block">0 / 85</span>
+                        <span id="dash-kpi-percent" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-base font-extrabold font-mono border border-blue-200">0%</span>
                     </div>
-                    <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                        <div id="dash-progress-bar" class="h-full bg-gradient-to-r from-blue-500 to-indigo-600 transition-all duration-300 w-0"></div>
+                    <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="dash-progress-bar" class="h-full bg-gradient-to-r from-blue-500 to-indigo-600 transition-all duration-300 w-0 rounded-full"></div>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-1">
-                    <span class="text-xs font-bold text-emerald-600 block">اوسط درستگی (Accuracy)</span>
-                    <span id="dash-kpi-accuracy" class="text-3xl font-black text-emerald-700 font-mono block">0%</span>
-                    <span class="text-xs text-slate-500 block">تمام مکمل اسباق اور ٹیسٹ کا اوسط</span>
-                </div>
-
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-1">
-                    <span class="text-xs font-bold text-indigo-600 block">رفتار (WPM)</span>
-                    <div class="flex items-baseline gap-3">
-                        <span id="dash-kpi-best-wpm" class="text-3xl font-black text-indigo-700 font-mono">0</span>
-                        <span id="dash-kpi-avg-wpm" class="text-xs font-bold text-slate-500 font-mono">اوسط: 0 WPM</span>
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-emerald-100 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-bold text-emerald-700">اوسط درستگی (Accuracy)</span>
+                        <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm">🎯</span>
                     </div>
-                    <span id="dash-kpi-stars" class="text-xs font-bold text-amber-600 block">کل ستارے: 0 ★</span>
+                    <span id="dash-kpi-accuracy" class="text-4xl font-black text-emerald-600 font-mono block">0%</span>
+                    <span class="text-xs sm:text-sm text-slate-500 block leading-[1.8]">تمام مکمل اسباق اور ٹیسٹ کا اوسط</span>
                 </div>
 
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-1">
-                    <span class="text-xs font-bold text-purple-600 block">کل مشق</span>
-                    <span id="dash-kpi-chars" class="text-3xl font-black text-purple-700 font-mono block">0</span>
-                    <span id="dash-kpi-time" class="text-xs text-slate-500 block">کل وقت: 0 سیکنڈ</span>
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-indigo-100 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-bold text-indigo-700">ٹائپنگ رفتار (WPM)</span>
+                        <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm">⚡</span>
+                    </div>
+                    <div class="flex items-baseline gap-3 flex-wrap">
+                        <span id="dash-kpi-best-wpm" class="text-4xl font-black text-indigo-700 font-mono">0</span>
+                        <span id="dash-kpi-avg-wpm" class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-sm font-bold font-mono border border-indigo-200">اوسط: 0 WPM</span>
+                    </div>
+                    <span id="dash-kpi-stars" class="text-sm font-bold text-amber-600 block">کل ستارے: 0 ★</span>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-purple-100 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-bold text-purple-700">کل مشق</span>
+                        <span class="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-sm">⌨️</span>
+                    </div>
+                    <span id="dash-kpi-chars" class="text-4xl font-black text-purple-700 font-mono block">0</span>
+                    <span id="dash-kpi-time" class="text-xs sm:text-sm text-slate-600 font-medium block leading-[1.8]">کل وقت: 0 سیکنڈ</span>
                 </div>
             </div>
 
             <!-- Last Lesson Spotlight -->
-            <div class="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl p-5 sm:p-6 text-white shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 rounded-2xl p-5 sm:p-6 text-white shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
-                    <span class="text-xs font-bold text-blue-100 uppercase tracking-wide block">آخری سبق (Last Lesson)</span>
-                    <h3 id="dash-last-lesson-title" class="text-2xl font-bold leading-[2] mt-1">ابھی کوئی سبق شروع نہیں ہوا</h3>
-                    <p id="dash-last-lesson-meta" class="text-xs sm:text-sm text-blue-100 leading-[1.8]">پہلا سبق شروع کر کے اپنی رفتار اور درستگی ریکارڈ کریں</p>
+                    <span class="inline-block px-3 py-0.5 rounded-full bg-white/20 text-xs sm:text-sm font-bold text-blue-50 mb-1">آخری سبق (Last Lesson)</span>
+                    <h3 id="dash-last-lesson-title" class="text-2xl sm:text-3xl font-bold leading-[2.1] mt-1">ابھی کوئی سبق شروع نہیں ہوا</h3>
+                    <p id="dash-last-lesson-meta" class="text-sm sm:text-base text-blue-50 font-medium leading-[1.9] mt-3">پہلا سبق شروع کر کے اپنی رفتار اور درستگی ریکارڈ کریں</p>
                 </div>
-                <button id="dash-continue-btn" onclick="app.continueLastLesson()" class="px-6 py-3 bg-white text-blue-700 hover:bg-blue-50 rounded-xl font-bold text-base shadow-md transition-all flex items-center gap-2 shrink-0">
+                <button id="dash-continue-btn" onclick="app.continueLastLesson()" class="px-6 py-3.5 bg-white text-blue-700 hover:bg-blue-50 rounded-xl font-bold text-base sm:text-lg shadow-md transition-all flex items-center gap-2 shrink-0">
                     <span id="dash-continue-btn-text">پہلا سبق شروع کریں</span>
                     <svg class="w-5 h-5 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                 </button>
@@ -323,25 +335,25 @@
             <!-- Completed Lessons & Test History Grid -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 <!-- Completed Lessons List -->
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-4">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                        <h3 class="text-xl font-bold text-slate-900 leading-[1.9]">مکمل شدہ اسباق کی تفصیل</h3>
-                        <span id="dash-completed-badge" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold font-mono">0 مکمل</span>
+                        <h3 class="text-xl sm:text-2xl font-bold text-slate-900 leading-[1.9]">مکمل شدہ اسباق کی تفصیل</h3>
+                        <span id="dash-completed-badge" class="px-3 py-1 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-sm font-extrabold font-mono">0 مکمل</span>
                     </div>
-                    <div id="dash-completed-list" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
+                    <div id="dash-completed-list" class="space-y-3 max-h-[380px] overflow-y-auto pl-1">
                         <!-- Dynamically populated -->
                     </div>
                 </div>
 
                 <!-- Typing Test History -->
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-4">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                        <h3 class="text-xl font-bold text-slate-900 leading-[1.9]">ٹائپنگ ٹیسٹ کا ریکارڈ</h3>
-                        <button onclick="app.openTestSetup()" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition-colors">
+                        <h3 class="text-xl sm:text-2xl font-bold text-slate-900 leading-[1.9]">ٹائپنگ ٹیسٹ کا ریکارڈ</h3>
+                        <button onclick="app.openTestSetup()" class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-sm font-bold transition-colors">
                             نیا ٹیسٹ دیں ⏱️
                         </button>
                     </div>
-                    <div id="dash-test-history" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
+                    <div id="dash-test-history" class="space-y-3 max-h-[380px] overflow-y-auto pl-1">
                         <!-- Dynamically populated -->
                     </div>
                 </div>

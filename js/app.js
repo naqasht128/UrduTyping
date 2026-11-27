@@ -116,6 +116,7 @@ class UrduTypingApp {
             lessonTitle: document.getElementById('lesson-title'),
             textDisplay: document.getElementById('text-display'),
             statTimerBox: document.getElementById('stat-timer-box'),
+            statTimerLabel: document.getElementById('stat-timer-label'),
             statTimer: document.getElementById('stat-timer'),
             wpmStat: document.getElementById('stat-wpm'),
             accuracyStat: document.getElementById('stat-accuracy'),
@@ -380,6 +381,7 @@ class UrduTypingApp {
 
         this.dom.lessonTitle.textContent = `ٹائپنگ ٹیسٹ: ${passage.title}`;
         this.dom.statTimerBox.classList.remove('hidden');
+        if (this.dom.statTimerLabel) this.dom.statTimerLabel.textContent = 'باقی وقت';
         if (this.dom.toolbarNextLessonBtn) this.dom.toolbarNextLessonBtn.classList.add('hidden');
         this.updateTimerDisplay();
 
@@ -421,7 +423,9 @@ class UrduTypingApp {
         this.dom.scoreModal.classList.add('hidden');
 
         this.dom.lessonTitle.textContent = this.currentLesson.title;
-        this.dom.statTimerBox.classList.add('hidden');
+        this.dom.statTimerBox.classList.remove('hidden');
+        if (this.dom.statTimerLabel) this.dom.statTimerLabel.textContent = 'وقت';
+        if (this.dom.statTimer) this.dom.statTimer.textContent = '00:00';
         if (this.dom.toolbarNextLessonBtn) {
             this.dom.toolbarNextLessonBtn.classList.toggle('hidden', this.currentLessonIndex + 1 >= LESSONS.length);
         }
@@ -439,6 +443,9 @@ class UrduTypingApp {
 
         this.clearTimers();
 
+        if (this.dom.textDisplay && this.dom.textDisplay.parentElement) {
+            this.dom.textDisplay.parentElement.scrollTop = 0;
+        }
         this.renderTextDisplay();
         this.updateStats();
         this.highlightNextKey();
@@ -532,7 +539,11 @@ class UrduTypingApp {
                 if (nextCharEl) {
                     const spaceClass = nextCharEl.classList.contains('space-char') ? ' space-char' : '';
                     nextCharEl.className = baseClass + 'char-current' + spaceClass;
-                    nextCharEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                    const box = this.dom.textDisplay.parentElement;
+                    if (box) {
+                        const targetTop = nextCharEl.offsetTop - (box.clientHeight / 2) + (nextCharEl.offsetHeight / 2);
+                        box.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+                    }
                 }
             } else {
                 this.finishLesson();
@@ -615,6 +626,9 @@ class UrduTypingApp {
         this.dom.accuracyStat.textContent = `${accuracy}%`;
         this.dom.progressStat.textContent = `${progress}%`;
         this.dom.progressBar.style.width = `${progress}%`;
+        if (!this.isTestMode && this.dom.statTimer) {
+            this.dom.statTimer.textContent = this.formatSeconds(Math.floor((Date.now() - this.startTime) / 1000));
+        }
     }
 
     finishLesson() {
@@ -1040,21 +1054,21 @@ class UrduTypingApp {
                     const lesson = LESSONS[idx];
                     if (!lesson) return;
                     const row = document.createElement('div');
-                    row.className = 'flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80';
+                    row.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-50/80 hover:bg-white border border-slate-200 hover:border-blue-300 shadow-sm transition-all';
                     const stars = Array.from({ length: 5 }, (_, i) =>
                         `<span class="${i < (rec.bestStars || 0) ? 'text-amber-400' : 'text-slate-300'}">★</span>`
                     ).join('');
                     row.innerHTML = `
-                        <div class="min-w-0">
-                            <div class="font-bold text-slate-800 text-sm truncate leading-[1.9]">${lesson.title}</div>
-                            <div class="flex items-center gap-3 text-xs text-slate-500 font-mono">
-                                <span>${rec.bestWpm} WPM</span>
-                                <span>${rec.bestAccuracy}%</span>
-                                <span>کوششیں: ${rec.attempts}</span>
-                                <span class="font-sans">${stars}</span>
+                        <div class="min-w-0 space-y-2">
+                            <div class="font-bold text-slate-900 text-base sm:text-lg leading-[2]">${lesson.title}</div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span dir="ltr" class="px-3 py-1 rounded-xl bg-blue-100/80 text-blue-800 border border-blue-200 font-mono text-sm sm:text-base font-extrabold">${rec.bestWpm} WPM</span>
+                                <span dir="ltr" class="px-3 py-1 rounded-xl bg-emerald-100/80 text-emerald-800 border border-emerald-200 font-mono text-sm sm:text-base font-extrabold">${rec.bestAccuracy}%</span>
+                                <span class="px-2.5 py-1 rounded-xl bg-white text-slate-700 border border-slate-200 text-xs sm:text-sm font-bold">کوششیں: <span class="font-mono">${rec.attempts}</span></span>
+                                <span class="text-base sm:text-lg tracking-wider px-1">${stars}</span>
                             </div>
                         </div>
-                        <button type="button" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shrink-0 transition-colors">
+                        <button type="button" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-sm font-bold shadow-sm shrink-0 transition-all">
                             دوبارہ مشق
                         </button>
                     `;
@@ -1078,16 +1092,16 @@ class UrduTypingApp {
                         `<span class="${i < (t.stars || 0) ? 'text-amber-400' : 'text-slate-300'}">★</span>`
                     ).join('');
                     return `
-                        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                            <div class="min-w-0">
-                                <div class="font-bold text-slate-800 text-sm truncate leading-[1.9]">${t.passageTitle}</div>
-                                <div class="flex items-center gap-3 text-xs text-slate-500 font-mono">
-                                    <span>${t.wpm} WPM</span>
-                                    <span>${t.accuracy}%</span>
-                                    <span>${t.elapsedSeconds}s</span>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-50/80 border border-slate-200 shadow-sm">
+                            <div class="min-w-0 space-y-2">
+                                <div class="font-bold text-slate-900 text-base sm:text-lg leading-[2]">${t.passageTitle}</div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span dir="ltr" class="px-3 py-1 rounded-xl bg-blue-100/80 text-blue-800 border border-blue-200 font-mono text-sm sm:text-base font-extrabold">${t.wpm} WPM</span>
+                                    <span dir="ltr" class="px-3 py-1 rounded-xl bg-emerald-100/80 text-emerald-800 border border-emerald-200 font-mono text-sm sm:text-base font-extrabold">${t.accuracy}%</span>
+                                    <span dir="ltr" class="px-2.5 py-1 rounded-xl bg-white text-slate-700 border border-slate-200 font-mono text-xs sm:text-sm font-bold">${t.elapsedSeconds}s</span>
                                 </div>
                             </div>
-                            <div class="text-sm shrink-0">${stars}</div>
+                            <div class="text-base sm:text-lg tracking-wider shrink-0">${stars}</div>
                         </div>
                     `;
                 }).join('');

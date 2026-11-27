@@ -20,9 +20,10 @@ class UrduTypingApp {
         this.testRemainingSeconds = 60;
         this.selectedTestPassageIndex = 0;
         this.selectedStageFilter = 'all';
+        this.activeAuthTab = 'direct';
 
         this.initDOM();
-        this.renderLessonCards();
+        this.refreshUserUI();
         this.renderTestSetupOptions();
         this.renderKeyboard();
         this.bindEvents();
@@ -32,8 +33,69 @@ class UrduTypingApp {
         this.dom = {
             homeView: document.getElementById('home-view'),
             playerView: document.getElementById('player-view'),
+            dashboardView: document.getElementById('dashboard-view'),
             lessonsGrid: document.getElementById('lessons-grid'),
             lessonStageFilters: document.getElementById('lesson-stage-filters'),
+
+            // Header auth & dashboard
+            headerUserAvatar: document.getElementById('header-user-avatar'),
+            headerUserName: document.getElementById('header-user-name'),
+
+            // Home progress strip
+            homeUserAvatar: document.getElementById('home-user-avatar'),
+            homeUserGreeting: document.getElementById('home-user-greeting'),
+            homeUserProviderBadge: document.getElementById('home-user-provider-badge'),
+            homeStatCompleted: document.getElementById('home-stat-completed'),
+            homeStatAccuracy: document.getElementById('home-stat-accuracy'),
+            homeStatWpm: document.getElementById('home-stat-wpm'),
+            homeStatLastLesson: document.getElementById('home-stat-last-lesson'),
+            homeContinueLabel: document.getElementById('home-continue-label'),
+
+            // Dashboard view
+            dashUserAvatar: document.getElementById('dash-user-avatar'),
+            dashUserName: document.getElementById('dash-user-name'),
+            dashUserProvider: document.getElementById('dash-user-provider'),
+            dashUserEmail: document.getElementById('dash-user-email'),
+            dashLogoutBtn: document.getElementById('dash-logout-btn'),
+            dashKpiCompleted: document.getElementById('dash-kpi-completed'),
+            dashKpiPercent: document.getElementById('dash-kpi-percent'),
+            dashProgressBar: document.getElementById('dash-progress-bar'),
+            dashKpiAccuracy: document.getElementById('dash-kpi-accuracy'),
+            dashKpiBestWpm: document.getElementById('dash-kpi-best-wpm'),
+            dashKpiAvgWpm: document.getElementById('dash-kpi-avg-wpm'),
+            dashKpiStars: document.getElementById('dash-kpi-stars'),
+            dashKpiChars: document.getElementById('dash-kpi-chars'),
+            dashKpiTime: document.getElementById('dash-kpi-time'),
+            dashLastLessonTitle: document.getElementById('dash-last-lesson-title'),
+            dashLastLessonMeta: document.getElementById('dash-last-lesson-meta'),
+            dashContinueBtnText: document.getElementById('dash-continue-btn-text'),
+            dashCompletedBadge: document.getElementById('dash-completed-badge'),
+            dashCompletedList: document.getElementById('dash-completed-list'),
+            dashTestHistory: document.getElementById('dash-test-history'),
+
+            // Auth modal
+            authModal: document.getElementById('auth-modal'),
+            closeAuthModalBtn: document.getElementById('close-auth-modal-btn'),
+            savedAccountsSection: document.getElementById('saved-accounts-section'),
+            savedAccountsList: document.getElementById('saved-accounts-list'),
+            authErrorBox: document.getElementById('auth-error-box'),
+            authTransferGuestWrap: document.getElementById('auth-transfer-guest-wrap'),
+            authTransferGuest: document.getElementById('auth-transfer-guest'),
+            authFormDirect: document.getElementById('auth-form-direct'),
+            authDirectName: document.getElementById('auth-direct-name'),
+            authPanelGoogle: document.getElementById('auth-panel-google'),
+            authFormGoogle: document.getElementById('auth-form-google'),
+            authGoogleName: document.getElementById('auth-google-name'),
+            authGoogleEmail: document.getElementById('auth-google-email'),
+            googleGsiLiveWrap: document.getElementById('google-gsi-live-wrap'),
+            googleGsiBtnContainer: document.getElementById('google-gsi-btn-container'),
+            googleClientIdInput: document.getElementById('google-client-id-input'),
+            saveGoogleClientBtn: document.getElementById('save-google-client-btn'),
+            authFormAccount: document.getElementById('auth-form-account'),
+            authAccName: document.getElementById('auth-acc-name'),
+            authAccEmail: document.getElementById('auth-acc-email'),
+            authAccPassword: document.getElementById('auth-acc-password'),
+            authGuestBtn: document.getElementById('auth-guest-btn'),
 
             // Video step modal (kept for future videos)
             videoModal: document.getElementById('video-modal'),
@@ -81,6 +143,7 @@ class UrduTypingApp {
     }
 
     renderLessonCards() {
+        const summary = UserStorage.getSummary(LESSONS.length);
         this.dom.lessonsGrid.innerHTML = '';
         LESSONS.forEach((lesson, index) => {
             if (this.selectedStageFilter !== 'all' && lesson.stage !== this.selectedStageFilter) {
@@ -88,20 +151,32 @@ class UrduTypingApp {
             }
             const card = document.createElement('div');
             const isFinal = index === LESSONS.length - 1;
-            card.className = `bg-white/85 backdrop-blur rounded-2xl p-6 shadow-sm border ${isFinal ? 'border-indigo-300 ring-1 ring-indigo-200' : 'border-slate-200/80'} hover:shadow-xl hover:border-blue-300 transition-all cursor-pointer flex flex-col justify-between group`;
+            const record = summary.completedLessons[lesson.id];
+            const isLast = summary.lastLessonId === lesson.id;
+            const earnedStars = record ? (record.bestStars || 0) : 0;
+
+            card.className = `bg-white/85 backdrop-blur rounded-2xl p-6 shadow-sm border ${record ? 'border-emerald-300/80' : (isLast ? 'border-blue-400 ring-2 ring-blue-100' : (isFinal ? 'border-indigo-300 ring-1 ring-indigo-200' : 'border-slate-200/80'))} hover:shadow-xl hover:border-blue-300 transition-all cursor-pointer flex flex-col justify-between group`;
 
             const visibleLetters = lesson.letters.filter(l => l.trim());
             const displayedLetters = visibleLetters.slice(0, 8);
             const extraCount = visibleLetters.length - displayedLetters.length;
 
+            const starsMarkup = Array.from({ length: 5 }, (_, i) => `
+                <span class="${i < earnedStars ? 'text-amber-400' : 'text-slate-300'}">★</span>
+            `).join('');
+
             card.innerHTML = `
                 <div>
-                    <div class="flex items-center justify-between mb-4">
-                        <span class="w-10 h-10 rounded-full ${isFinal ? 'bg-indigo-600 text-white' : 'bg-blue-100 text-blue-700'} font-bold flex items-center justify-center text-lg">
-                            ${index + 1}
-                        </span>
-                        <div class="flex text-amber-400 text-sm">
-                            ★ ★ ★ ★ ★
+                    <div class="flex items-center justify-between mb-3 gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-10 h-10 rounded-full ${record ? 'bg-emerald-600 text-white' : (isFinal ? 'bg-indigo-600 text-white' : 'bg-blue-100 text-blue-700')} font-bold flex items-center justify-center text-lg">
+                                ${record ? '✓' : index + 1}
+                            </span>
+                            ${record ? `<span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200 font-mono">${record.bestWpm} WPM • ${record.bestAccuracy}%</span>` : ''}
+                            ${!record && isLast ? `<span class="px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 text-[11px] font-bold border border-blue-200">آخری سبق</span>` : ''}
+                        </div>
+                        <div class="flex text-sm gap-0.5">
+                            ${starsMarkup}
                         </div>
                     </div>
                     <h3 class="text-2xl font-bold text-slate-800 urdu-nastaliq mb-2 leading-[2] group-hover:text-blue-600 transition-colors">
@@ -120,7 +195,7 @@ class UrduTypingApp {
                     </div>
                 </div>
                 <button class="w-full py-2.5 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl font-bold shadow-md shadow-blue-500/20 flex items-center justify-center gap-2 transition-all">
-                    <span>سبق شروع کریں</span>
+                    <span>${record ? 'دوبارہ مشق کریں' : 'سبق شروع کریں'}</span>
                     <svg class="w-5 h-5 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                 </button>
             `;
@@ -271,6 +346,8 @@ class UrduTypingApp {
         this.currentLessonIndex = index;
         this.currentLesson = LESSONS[index];
         this.targetText = this.currentLesson.text;
+        UserStorage.setLastLesson(this.currentLesson.id);
+        this.refreshUserUI();
 
         // Start lesson directly without video preview modal for now
         this.startLesson();
@@ -297,6 +374,7 @@ class UrduTypingApp {
         this.dom.testSetupModal.classList.add('hidden');
         this.dom.videoModal.classList.add('hidden');
         this.dom.homeView.classList.add('hidden');
+        if (this.dom.dashboardView) this.dom.dashboardView.classList.add('hidden');
         this.dom.playerView.classList.remove('hidden');
         this.dom.scoreModal.classList.add('hidden');
 
@@ -338,6 +416,7 @@ class UrduTypingApp {
         this.dom.videoModal.classList.add('hidden');
         this.dom.testSetupModal.classList.add('hidden');
         this.dom.homeView.classList.add('hidden');
+        if (this.dom.dashboardView) this.dom.dashboardView.classList.add('hidden');
         this.dom.playerView.classList.remove('hidden');
         this.dom.scoreModal.classList.add('hidden');
 
@@ -583,6 +662,31 @@ class UrduTypingApp {
             <span class="text-3xl ${i < starCount ? 'text-amber-400 drop-shadow' : 'text-slate-300'}">★</span>
         `).join('');
 
+        // Persist user progress
+        if (this.isTestMode) {
+            const passage = TYPING_TEST_PASSAGES[this.selectedTestPassageIndex] || TYPING_TEST_PASSAGES[0];
+            UserStorage.recordTestAttempt({
+                passageId: passage.id,
+                passageTitle: passage.title,
+                durationSeconds: this.testDurationSeconds,
+                wpm,
+                accuracy,
+                stars: starCount,
+                charsTyped: this.currentIndex,
+                elapsedSeconds
+            });
+        } else {
+            UserStorage.recordLessonAttempt({
+                lessonId: this.currentLesson.id,
+                wpm,
+                accuracy,
+                stars: starCount,
+                elapsedSeconds,
+                charsTyped: this.currentIndex
+            });
+        }
+        this.refreshUserUI();
+
         this.dom.scoreModal.classList.remove('hidden');
     }
 
@@ -658,6 +762,72 @@ class UrduTypingApp {
             });
         }
 
+        // Auth modal events
+        if (this.dom.closeAuthModalBtn) {
+            this.dom.closeAuthModalBtn.addEventListener('click', () => this.closeAuthModal());
+        }
+        if (this.dom.authGuestBtn) {
+            this.dom.authGuestBtn.addEventListener('click', () => {
+                UserStorage.logout();
+                this.closeAuthModal();
+                this.refreshUserUI();
+            });
+        }
+        document.querySelectorAll('.auth-tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => this.switchAuthTab(btn.getAttribute('data-auth-tab')));
+        });
+        if (this.dom.authFormDirect) {
+            this.dom.authFormDirect.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const transfer = this.dom.authTransferGuest ? this.dom.authTransferGuest.checked : true;
+                const res = UserStorage.loginDirect(this.dom.authDirectName.value, transfer);
+                if (!res.ok) return this.showAuthError(res.error);
+                this.dom.authDirectName.value = '';
+                this.closeAuthModal();
+                this.refreshUserUI();
+            });
+        }
+        if (this.dom.authFormGoogle) {
+            this.dom.authFormGoogle.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const transfer = this.dom.authTransferGuest ? this.dom.authTransferGuest.checked : true;
+                const res = UserStorage.loginWithGoogleProfile({
+                    name: this.dom.authGoogleName.value,
+                    email: this.dom.authGoogleEmail.value,
+                    transferGuest: transfer
+                });
+                if (!res.ok) return this.showAuthError(res.error);
+                this.dom.authGoogleName.value = '';
+                this.dom.authGoogleEmail.value = '';
+                this.closeAuthModal();
+                this.refreshUserUI();
+            });
+        }
+        if (this.dom.saveGoogleClientBtn) {
+            this.dom.saveGoogleClientBtn.addEventListener('click', () => {
+                UserStorage.setGoogleClientId(this.dom.googleClientIdInput.value);
+                this.initGoogleSignIn();
+            });
+        }
+        if (this.dom.authFormAccount) {
+            this.dom.authFormAccount.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const transfer = this.dom.authTransferGuest ? this.dom.authTransferGuest.checked : true;
+                const res = UserStorage.loginWithAccount({
+                    name: this.dom.authAccName.value,
+                    email: this.dom.authAccEmail.value,
+                    password: this.dom.authAccPassword.value,
+                    transferGuest: transfer
+                });
+                if (!res.ok) return this.showAuthError(res.error);
+                this.dom.authAccName.value = '';
+                this.dom.authAccEmail.value = '';
+                this.dom.authAccPassword.value = '';
+                this.closeAuthModal();
+                this.refreshUserUI();
+            });
+        }
+
         // Physical Keyboard listener
         window.addEventListener('keydown', (e) => {
             if (!this.isTypingActive) return;
@@ -720,14 +890,358 @@ class UrduTypingApp {
         });
     }
 
+    getProviderLabel(provider) {
+        if (provider === 'google') return 'Google اکاؤنٹ';
+        if (provider === 'email') return 'ای میل اکاؤنٹ';
+        if (provider === 'direct') return 'براہِ راست لاگ ان';
+        return 'مہمان موڈ';
+    }
+
+    getAvatarInitial(name) {
+        const clean = (name || '').trim();
+        return clean ? clean[0].toUpperCase() : 'م';
+    }
+
+    formatDurationSummary(totalSeconds) {
+        if (!totalSeconds) return '0 سیکنڈ';
+        if (totalSeconds < 60) return `${totalSeconds} سیکنڈ`;
+        const mins = Math.floor(totalSeconds / 60);
+        const secs = totalSeconds % 60;
+        return secs > 0 ? `${mins} منٹ ${secs} سیکنڈ` : `${mins} منٹ`;
+    }
+
+    refreshUserUI() {
+        const summary = UserStorage.getSummary(LESSONS.length);
+        const user = summary.user;
+        const isGuest = user.provider === 'guest';
+        const initial = this.getAvatarInitial(user.name);
+        const providerLabel = this.getProviderLabel(user.provider);
+        const lastLesson = summary.lastLessonId
+            ? LESSONS.find(l => l.id === summary.lastLessonId)
+            : null;
+
+        // Header button
+        if (this.dom.headerUserAvatar) {
+            this.dom.headerUserAvatar.textContent = initial;
+        }
+        if (this.dom.headerUserName) {
+            this.dom.headerUserName.textContent = isGuest ? 'لاگ ان / اکاؤنٹ' : user.name;
+        }
+
+        // Home progress strip
+        if (this.dom.homeUserAvatar) this.dom.homeUserAvatar.textContent = initial;
+        if (this.dom.homeUserGreeting) this.dom.homeUserGreeting.textContent = `خوش آمدید، ${user.name}`;
+        if (this.dom.homeUserProviderBadge) this.dom.homeUserProviderBadge.textContent = providerLabel;
+        if (this.dom.homeStatCompleted) this.dom.homeStatCompleted.textContent = `${summary.completedCount} / ${summary.totalLessonsCount}`;
+        if (this.dom.homeStatAccuracy) this.dom.homeStatAccuracy.textContent = `${summary.avgAccuracy}%`;
+        if (this.dom.homeStatWpm) this.dom.homeStatWpm.textContent = `${summary.bestWpm} WPM`;
+        if (this.dom.homeStatLastLesson) {
+            this.dom.homeStatLastLesson.textContent = lastLesson ? lastLesson.title : 'کوئی نہیں';
+        }
+        if (this.dom.homeContinueLabel) {
+            this.dom.homeContinueLabel.textContent = lastLesson ? 'آخری سبق جاری رکھیں' : 'پہلا سبق شروع کریں';
+        }
+
+        this.renderLessonCards();
+        if (this.dom.dashboardView && !this.dom.dashboardView.classList.contains('hidden')) {
+            this.renderDashboard();
+        }
+    }
+
+    continueLastLesson() {
+        const summary = UserStorage.getSummary(LESSONS.length);
+        if (summary.lastLessonId) {
+            const idx = LESSONS.findIndex(l => l.id === summary.lastLessonId);
+            if (idx >= 0) {
+                this.selectLesson(idx);
+                return;
+            }
+        }
+        this.selectLesson(0);
+    }
+
+    openDashboard() {
+        this.isTypingActive = false;
+        this.isTestMode = false;
+        this.clearTimers();
+        this.dom.homeView.classList.add('hidden');
+        this.dom.playerView.classList.add('hidden');
+        this.dom.scoreModal.classList.add('hidden');
+        this.dom.testSetupModal.classList.add('hidden');
+        if (this.dom.authModal) this.dom.authModal.classList.add('hidden');
+        if (this.dom.dashboardView) {
+            this.dom.dashboardView.classList.remove('hidden');
+            this.renderDashboard();
+        }
+    }
+
+    renderDashboard() {
+        const summary = UserStorage.getSummary(LESSONS.length);
+        const user = summary.user;
+        const isGuest = user.provider === 'guest';
+        const initial = this.getAvatarInitial(user.name);
+
+        if (this.dom.dashUserAvatar) this.dom.dashUserAvatar.textContent = initial;
+        if (this.dom.dashUserName) this.dom.dashUserName.textContent = user.name;
+        if (this.dom.dashUserProvider) this.dom.dashUserProvider.textContent = this.getProviderLabel(user.provider);
+        if (this.dom.dashUserEmail) {
+            this.dom.dashUserEmail.textContent = user.email
+                ? user.email
+                : (isGuest ? 'پروگریس اس براؤزر میں محفوظ ہے — مستقل شناخت کے لیے لاگ ان کریں' : 'پروگریس اس براؤزر میں محفوظ ہے');
+        }
+        if (this.dom.dashLogoutBtn) {
+            this.dom.dashLogoutBtn.classList.toggle('hidden', isGuest);
+        }
+
+        if (this.dom.dashKpiCompleted) this.dom.dashKpiCompleted.textContent = `${summary.completedCount} / ${summary.totalLessonsCount}`;
+        if (this.dom.dashKpiPercent) this.dom.dashKpiPercent.textContent = `${summary.completionPercent}%`;
+        if (this.dom.dashProgressBar) this.dom.dashProgressBar.style.width = `${summary.completionPercent}%`;
+        if (this.dom.dashKpiAccuracy) this.dom.dashKpiAccuracy.textContent = `${summary.avgAccuracy}%`;
+        if (this.dom.dashKpiBestWpm) this.dom.dashKpiBestWpm.textContent = `${summary.bestWpm}`;
+        if (this.dom.dashKpiAvgWpm) this.dom.dashKpiAvgWpm.textContent = `اوسط: ${summary.avgWpm} WPM`;
+        if (this.dom.dashKpiStars) this.dom.dashKpiStars.textContent = `کل ستارے: ${summary.totalStars} ★`;
+        if (this.dom.dashKpiChars) this.dom.dashKpiChars.textContent = `${summary.totalCharsTyped}`;
+        if (this.dom.dashKpiTime) this.dom.dashKpiTime.textContent = `کل وقت: ${this.formatDurationSummary(summary.totalTypingSeconds)}`;
+
+        const lastLesson = summary.lastLessonId
+            ? LESSONS.find(l => l.id === summary.lastLessonId)
+            : null;
+        if (lastLesson) {
+            const rec = summary.completedLessons[lastLesson.id];
+            this.dom.dashLastLessonTitle.textContent = lastLesson.title;
+            this.dom.dashLastLessonMeta.textContent = rec
+                ? `بہترین رفتار: ${rec.bestWpm} WPM • درستگی: ${rec.bestAccuracy}% • کوششیں: ${rec.attempts}`
+                : lastLesson.subtitle;
+            this.dom.dashContinueBtnText.textContent = 'یہ سبق جاری رکھیں';
+        } else {
+            this.dom.dashLastLessonTitle.textContent = 'ابھی کوئی سبق شروع نہیں ہوا';
+            this.dom.dashLastLessonMeta.textContent = 'پہلا سبق شروع کر کے اپنی رفتار اور درستگی ریکارڈ کریں';
+            this.dom.dashContinueBtnText.textContent = 'پہلا سبق شروع کریں';
+        }
+
+        // Completed lessons list
+        if (this.dom.dashCompletedBadge) {
+            this.dom.dashCompletedBadge.textContent = `${summary.completedCount} مکمل`;
+        }
+        if (this.dom.dashCompletedList) {
+            const completedEntries = Object.values(summary.completedLessons || {})
+                .sort((a, b) => a.lessonId - b.lessonId);
+
+            if (!completedEntries.length) {
+                this.dom.dashCompletedList.innerHTML = `
+                    <div class="text-center py-8 text-sm text-slate-400">
+                        ابھی کوئی سبق مکمل نہیں ہوا۔ سبق مکمل کرنے پر یہاں تفصیل نظر آئے گی۔
+                    </div>
+                `;
+            } else {
+                this.dom.dashCompletedList.innerHTML = '';
+                completedEntries.forEach(rec => {
+                    const idx = LESSONS.findIndex(l => l.id === rec.lessonId);
+                    const lesson = LESSONS[idx];
+                    if (!lesson) return;
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80';
+                    const stars = Array.from({ length: 5 }, (_, i) =>
+                        `<span class="${i < (rec.bestStars || 0) ? 'text-amber-400' : 'text-slate-300'}">★</span>`
+                    ).join('');
+                    row.innerHTML = `
+                        <div class="min-w-0">
+                            <div class="font-bold text-slate-800 text-sm truncate leading-[1.9]">${lesson.title}</div>
+                            <div class="flex items-center gap-3 text-xs text-slate-500 font-mono">
+                                <span>${rec.bestWpm} WPM</span>
+                                <span>${rec.bestAccuracy}%</span>
+                                <span>کوششیں: ${rec.attempts}</span>
+                                <span class="font-sans">${stars}</span>
+                            </div>
+                        </div>
+                        <button type="button" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shrink-0 transition-colors">
+                            دوبارہ مشق
+                        </button>
+                    `;
+                    row.querySelector('button').addEventListener('click', () => this.selectLesson(idx));
+                    this.dom.dashCompletedList.appendChild(row);
+                });
+            }
+        }
+
+        // Test history list
+        if (this.dom.dashTestHistory) {
+            if (!summary.testHistory.length) {
+                this.dom.dashTestHistory.innerHTML = `
+                    <div class="text-center py-8 text-sm text-slate-400">
+                        ابھی کوئی ٹائپنگ ٹیسٹ نہیں دیا گیا۔ ٹیسٹ دینے پر نتیجہ یہاں محفوظ ہوگا۔
+                    </div>
+                `;
+            } else {
+                this.dom.dashTestHistory.innerHTML = summary.testHistory.map(t => {
+                    const stars = Array.from({ length: 5 }, (_, i) =>
+                        `<span class="${i < (t.stars || 0) ? 'text-amber-400' : 'text-slate-300'}">★</span>`
+                    ).join('');
+                    return `
+                        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                            <div class="min-w-0">
+                                <div class="font-bold text-slate-800 text-sm truncate leading-[1.9]">${t.passageTitle}</div>
+                                <div class="flex items-center gap-3 text-xs text-slate-500 font-mono">
+                                    <span>${t.wpm} WPM</span>
+                                    <span>${t.accuracy}%</span>
+                                    <span>${t.elapsedSeconds}s</span>
+                                </div>
+                            </div>
+                            <div class="text-sm shrink-0">${stars}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+    }
+
+    openAuthModal() {
+        this.isTypingActive = false;
+        this.showAuthError('');
+        this.renderSavedAccounts();
+
+        const showTransfer = UserStorage.getCurrentUser().id === 'guest' && UserStorage.hasGuestProgress();
+        if (this.dom.authTransferGuestWrap) {
+            this.dom.authTransferGuestWrap.classList.toggle('hidden', !showTransfer);
+        }
+        if (this.dom.googleClientIdInput) {
+            this.dom.googleClientIdInput.value = UserStorage.getGoogleClientId();
+        }
+
+        this.switchAuthTab(this.activeAuthTab || 'direct');
+        if (this.dom.authModal) this.dom.authModal.classList.remove('hidden');
+    }
+
+    closeAuthModal() {
+        if (this.dom.authModal) this.dom.authModal.classList.add('hidden');
+        this.showAuthError('');
+    }
+
+    showAuthError(msg) {
+        if (!this.dom.authErrorBox) return;
+        if (!msg) {
+            this.dom.authErrorBox.classList.add('hidden');
+            this.dom.authErrorBox.textContent = '';
+        } else {
+            this.dom.authErrorBox.textContent = msg;
+            this.dom.authErrorBox.classList.remove('hidden');
+        }
+    }
+
+    switchAuthTab(tab) {
+        this.activeAuthTab = tab;
+        this.showAuthError('');
+
+        document.querySelectorAll('.auth-tab-btn').forEach(btn => {
+            const isActive = btn.getAttribute('data-auth-tab') === tab;
+            btn.className = isActive
+                ? 'auth-tab-btn py-2 px-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-blue-700 shadow-sm transition-all'
+                : 'auth-tab-btn py-2 px-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition-all';
+        });
+
+        if (this.dom.authFormDirect) this.dom.authFormDirect.classList.toggle('hidden', tab !== 'direct');
+        if (this.dom.authPanelGoogle) this.dom.authPanelGoogle.classList.toggle('hidden', tab !== 'google');
+        if (this.dom.authFormAccount) this.dom.authFormAccount.classList.toggle('hidden', tab !== 'account');
+
+        if (tab === 'google') {
+            this.initGoogleSignIn();
+        }
+    }
+
+    renderSavedAccounts() {
+        if (!this.dom.savedAccountsSection || !this.dom.savedAccountsList) return;
+        const users = UserStorage.getSavedUsers();
+        const activeId = UserStorage.getCurrentUser().id;
+        this.dom.savedAccountsSection.classList.toggle('hidden', users.length === 0);
+        this.dom.savedAccountsList.innerHTML = '';
+
+        users.forEach(u => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const isActive = u.id === activeId;
+            btn.className = `px-3 py-1.5 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 ${isActive ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-blue-300'}`;
+            btn.innerHTML = `<span>${this.getAvatarInitial(u.name)}</span><span>${u.name}</span>`;
+            btn.addEventListener('click', () => {
+                UserStorage.switchUser(u.id);
+                this.closeAuthModal();
+                this.refreshUserUI();
+            });
+            this.dom.savedAccountsList.appendChild(btn);
+        });
+    }
+
+    initGoogleSignIn() {
+        const clientId = UserStorage.getGoogleClientId();
+        const canUseGsi = Boolean(
+            clientId &&
+            window.location.protocol.startsWith('http') &&
+            window.google &&
+            window.google.accounts &&
+            window.google.accounts.id
+        );
+
+        if (!this.dom.googleGsiLiveWrap || !this.dom.googleGsiBtnContainer) return;
+
+        if (canUseGsi) {
+            this.dom.googleGsiLiveWrap.classList.remove('hidden');
+            this.dom.googleGsiBtnContainer.innerHTML = '';
+            try {
+                window.google.accounts.id.initialize({
+                    client_id: clientId,
+                    callback: (response) => {
+                        const payload = UserStorageManager.decodeJwtPayload(response.credential);
+                        if (payload) {
+                            const transfer = this.dom.authTransferGuest ? this.dom.authTransferGuest.checked : true;
+                            UserStorage.loginWithGoogleProfile({
+                                sub: payload.sub,
+                                name: payload.name,
+                                email: payload.email,
+                                picture: payload.picture,
+                                transferGuest: transfer
+                            });
+                            this.closeAuthModal();
+                            this.refreshUserUI();
+                        } else {
+                            this.showAuthError('گوگل سائن ان کی تصدیق نہیں ہو سکی۔');
+                        }
+                    }
+                });
+                window.google.accounts.id.renderButton(this.dom.googleGsiBtnContainer, {
+                    theme: 'outline',
+                    size: 'large',
+                    width: 280
+                });
+            } catch (err) {
+                this.dom.googleGsiLiveWrap.classList.add('hidden');
+            }
+        } else {
+            this.dom.googleGsiLiveWrap.classList.add('hidden');
+        }
+    }
+
+    logoutUser() {
+        UserStorage.logout();
+        this.refreshUserUI();
+    }
+
+    confirmResetProgress() {
+        if (confirm('کیا آپ واقعی موجودہ اکاؤنٹ کا تمام ریکارڈ اور پروگریس صاف کرنا چاہتے ہیں؟')) {
+            UserStorage.resetCurrentUserProgress();
+            this.refreshUserUI();
+        }
+    }
+
     returnHome() {
         this.isTypingActive = false;
         this.isTestMode = false;
         this.clearTimers();
         this.dom.playerView.classList.add('hidden');
+        if (this.dom.dashboardView) this.dom.dashboardView.classList.add('hidden');
         this.dom.scoreModal.classList.add('hidden');
         this.dom.testSetupModal.classList.add('hidden');
+        if (this.dom.authModal) this.dom.authModal.classList.add('hidden');
         this.dom.homeView.classList.remove('hidden');
+        this.refreshUserUI();
     }
 }
 
